@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1480" viewBox="0 0 1200 1480" font-family="Helvetica, Arial, sans-serif">
+<defs>
+<marker id="m666666" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10L2.5 5z" fill="#666666"/></marker>
+<marker id="m82b366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10L2.5 5z" fill="#82b366"/></marker>
+<marker id="mb85450" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10L2.5 5z" fill="#b85450"/></marker>
+<marker id="m9673a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10L2.5 5z" fill="#9673a6"/></marker>
+</defs>
+<rect width="1200" height="1480" fill="#ffffff"/>
+<text x="40" y="58" font-size="30" font-weight="700" fill="#1a1a1a">Mirage Labs · Architecture</text>
+<text x="40" y="84" font-size="15" fill="#555">An AI office where a team of agents plans, builds and reports back — with you approving what matters</text>
+<rect x="40" y="100" width="1120" height="130" rx="10" fill="#fafafa" stroke="#999" stroke-dasharray="6 4"/>
+<text x="66" y="122" font-size="12" font-weight="700" fill="#777" letter-spacing="1.2">YOU</text>
+<rect x="40" y="260" width="1120" height="800" rx="10" fill="#fafafa" stroke="#999" stroke-dasharray="6 4"/>
+<text x="66" y="1050" font-size="12" font-weight="700" fill="#777" letter-spacing="1.2">MIRAGE LABS SERVER  ·  Node · Express · WebSocket</text>
+<rect x="40" y="1090" width="1120" height="160" rx="10" fill="#fafafa" stroke="#999" stroke-dasharray="6 4"/>
+<text x="66" y="1112" font-size="12" font-weight="700" fill="#777" letter-spacing="1.2">OUTSIDE SERVICES</text>
+<rect x="40" y="1280" width="1120" height="140" rx="10" fill="#fafafa" stroke="#999" stroke-dasharray="6 4"/>
+<text x="66" y="1302" font-size="12" font-weight="700" fill="#777" letter-spacing="1.2">STORAGE</text>
+<rect x="80" y="400" width="700" height="280" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="96" y="428" font-size="17" font-weight="700" fill="#1a1a1a">Office orchestrator</text>
+<text x="96" y="447" font-size="13" fill="#444">turns a request into a staffed job and a result</text>
+<rect x="810" y="310" width="310" height="470" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1.5"/>
+<text x="826" y="338" font-size="17" font-weight="700" fill="#1a1a1a">Approvals &amp; safety</text>
+<text x="826" y="370" font-size="14" fill="#333">✓ Agents ask you when unsure</text>
+<text x="826" y="414" font-size="14" fill="#333">✓ Design approval before building</text>
+<text x="826" y="458" font-size="14" fill="#333">✓ Web / files / browser trust gates</text>
+<text x="826" y="502" font-size="14" fill="#333">✓ App actions wait for your OK</text>
+<text x="826" y="546" font-size="14" fill="#333">✓ Daily and per-job spend limits</text>
+<text x="826" y="590" font-size="14" fill="#333">✓ Files locked to the job folder</text>
+<text x="826" y="634" font-size="14" fill="#333">✓ No git push by agents</text>
+<text x="826" y="678" font-size="14" fill="#333">✓ Secrets in the macOS Keychain</text>
+<text x="826" y="722" font-size="14" fill="#333">✓ Every action in the Activity log</text>
+<rect x="80" y="810" width="700" height="225" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="96" y="838" font-size="17" font-weight="700" fill="#1a1a1a">Mirage harness</text>
+<text x="96" y="857" font-size="13" fill="#444">our own agent loop on the Claude API</text>
+<rect x="810" y="810" width="310" height="225" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.5"/>
+<text x="826" y="838" font-size="17" font-weight="700" fill="#1a1a1a">Data Center</text>
+<text x="826" y="857" font-size="13" fill="#444">Dev · Data Center Engineer</text>
+<text x="826" y="886" font-size="14" fill="#333">• Tracks every job’s files and storage</text>
+<text x="826" y="916" font-size="14" fill="#333">• Largest and newest files</text>
+<text x="826" y="946" font-size="14" fill="#333">• AI calls run today</text>
+<text x="826" y="976" font-size="14" fill="#333">• Ask Dev about your data</text>
+<text x="826" y="1006" font-size="14" fill="#333">• (reads job folders, never changes them)</text>
+<rect x="80" y="140" width="340" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="250" y="171" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Mac app</text>
+<text x="250" y="190" font-size="12.5" fill="#444" text-anchor="middle">React · Three.js 3D office · mission panel</text>
+<rect x="450" y="140" width="330" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="615" y="171" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Phone</text>
+<text x="615" y="190" font-size="12.5" fill="#444" text-anchor="middle">paired device · sends jobs</text>
+<rect x="840" y="140" width="280" height="70" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="1.3"/>
+<text x="980" y="171" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Mac notifications</text>
+<text x="980" y="190" font-size="12.5" fill="#444" text-anchor="middle">“Needs your answer” · “Job done”</text>
+<rect x="80" y="310" width="700" height="60" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="430" y="336" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">API + live updates</text>
+<text x="430" y="355" font-size="12.5" fill="#444" text-anchor="middle">REST routes · WebSocket state push · app sign-in callback</text>
+<rect x="100" y="455" width="200" height="56" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="200" y="479" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Memory check</text>
+<text x="200" y="498" font-size="12.5" fill="#444" text-anchor="middle">answers, never builds</text>
+<rect x="320" y="455" width="220" height="56" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="430" y="479" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Maya · manager</text>
+<text x="430" y="498" font-size="12.5" fill="#444" text-anchor="middle">plans the job, picks the team</text>
+<rect x="560" y="455" width="200" height="56" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="660" y="479" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Production lines</text>
+<text x="660" y="498" font-size="12.5" fill="#444" text-anchor="middle">Instagram post stations</text>
+<rect x="100" y="532" width="660" height="56" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="430" y="556" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Teams</text>
+<text x="430" y="575" font-size="12.5" fill="#444" text-anchor="middle">Research · Design · Build · Docs · Review — run in order</text>
+<rect x="100" y="608" width="320" height="56" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="260" y="632" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Result card</text>
+<text x="260" y="651" font-size="12.5" fill="#444" text-anchor="middle">answer · numbers · sources · confidence</text>
+<rect x="440" y="608" width="320" height="56" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="600" y="632" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Files &amp; pictures</text>
+<text x="600" y="651" font-size="12.5" fill="#444" text-anchor="middle">Word · PDF · slides · web pages · images</text>
+<rect x="80" y="710" width="700" height="70" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.3"/>
+<text x="94" y="732" font-size="15" font-weight="700" fill="#1a1a1a">Engine switch</text>
+<text x="766" y="732" font-size="12.5" fill="#555" text-anchor="end">each agent task goes to one engine</text>
+<rect x="100" y="865" width="660" height="50" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="430" y="886" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">send → stream reply → run tools → send results</text>
+<text x="430" y="905" font-size="12.5" fill="#444" text-anchor="middle">repeats until the agent is done</text>
+<rect x="100" y="925" width="190" height="42" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="195" y="951" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Read · Write · Edit</text>
+<rect x="300" y="925" width="150" height="42" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="375" y="951" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Glob · Grep</text>
+<rect x="460" y="925" width="120" height="42" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="520" y="951" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Bash</text>
+<rect x="590" y="925" width="170" height="42" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="675" y="951" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Web search · fetch</text>
+<rect x="100" y="977" width="660" height="42" rx="6" fill="#ffffff" stroke="#666666" stroke-width="1.3"/>
+<text x="430" y="1003" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">locked to the job folder · cost metered · budgets</text>
+<rect x="80" y="1130" width="230" height="90" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.3"/>
+<text x="195" y="1171" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Claude Code / Codex</text>
+<text x="195" y="1190" font-size="12.5" fill="#444" text-anchor="middle">one CLI process per agent · subscription</text>
+<rect x="340" y="1130" width="230" height="90" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.3"/>
+<text x="455" y="1171" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Claude API</text>
+<text x="455" y="1190" font-size="12.5" fill="#444" text-anchor="middle">Haiku · Sonnet · Opus</text>
+<rect x="600" y="1130" width="250" height="90" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.3"/>
+<text x="725" y="1171" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Connected apps (MCP)</text>
+<text x="725" y="1190" font-size="12.5" fill="#444" text-anchor="middle">Zapier · Notion · Canva · Jira… · OAuth</text>
+<rect x="880" y="1130" width="240" height="90" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.3"/>
+<text x="1000" y="1171" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Image services</text>
+<text x="1000" y="1190" font-size="12.5" fill="#444" text-anchor="middle">OpenAI · Gemini · free option</text>
+<rect x="80" y="1320" width="240" height="76" rx="6" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.3"/>
+<text x="200" y="1354" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">data/</text>
+<text x="200" y="1373" font-size="12.5" fill="#444" text-anchor="middle">jobs · memory · activity · media</text>
+<rect x="340" y="1320" width="240" height="76" rx="6" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.3"/>
+<text x="460" y="1354" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">macOS Keychain</text>
+<text x="460" y="1373" font-size="12.5" fill="#444" text-anchor="middle">API keys · app sign-ins</text>
+<rect x="600" y="1320" width="250" height="76" rx="6" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.3"/>
+<text x="725" y="1354" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">~/Mirage Labs</text>
+<text x="725" y="1373" font-size="12.5" fill="#444" text-anchor="middle">job folder only when a file is asked for</text>
+<rect x="880" y="1320" width="240" height="76" rx="6" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.3"/>
+<text x="1000" y="1354" font-size="14.5" font-weight="700" fill="#1a1a1a" text-anchor="middle">Temporary scratch</text>
+<text x="1000" y="1373" font-size="12.5" fill="#444" text-anchor="middle">deleted when the job ends</text>
+<rect x="100" y="742" width="150" height="28" rx="14" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.3"/>
+<text x="175" y="761" font-size="13" font-weight="700" fill="#1a1a1a" text-anchor="middle">Claude Code</text>
+<rect x="260" y="742" width="110" height="28" rx="14" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.3"/>
+<text x="315" y="761" font-size="13" font-weight="700" fill="#1a1a1a" text-anchor="middle">ChatGPT</text>
+<rect x="380" y="742" width="110" height="28" rx="14" fill="#f5f5f5" stroke="#666666" stroke-width="1.3"/>
+<text x="435" y="761" font-size="13" font-weight="700" fill="#1a1a1a" text-anchor="middle">Simulation</text>
+<rect x="560" y="742" width="200" height="28" rx="14" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="660" y="761" font-size="13" font-weight="700" fill="#1a1a1a" text-anchor="middle">Mirage harness ★ new</text>
+<path d="M250 210 L250 310" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" marker-start="url(#m666666)"/>
+<text x="258" y="262" font-size="12" font-style="italic" fill="#666666" >live</text>
+<path d="M615 210 L615 310" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M430 370 L430 400" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M300 483 L320 483" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M430 511 L430 532" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M660 511 L660 532" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M260 588 L260 608" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M600 588 L600 608" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M430 680 L430 710" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M660 770 L660 810" fill="none" stroke="#82b366" stroke-width="2.4"  marker-end="url(#m82b366)" />
+<path d="M100 756 L54 756 L54 1175 L80 1175" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<path d="M455 1035 L455 1130" fill="none" stroke="#82b366" stroke-width="2.4"  marker-end="url(#m82b366)" />
+<text x="462" y="1085" font-size="12" font-style="italic" fill="#82b366" >stream</text>
+<path d="M725 1035 L725 1130" fill="none" stroke="#82b366" stroke-width="2.4"  marker-end="url(#m82b366)" />
+<text x="718" y="1085" font-size="12" font-style="italic" fill="#82b366" text-anchor="end">via approval proxy</text>
+<path d="M760 636 L795 636 L795 1110 L1000 1110 L1000 1130" fill="none" stroke="#666666" stroke-width="1.6"  marker-end="url(#m666666)" />
+<text x="860" y="1104" font-size="12" font-style="italic" fill="#666666" >make pictures</text>
+<path d="M780 430 L810 430" fill="none" stroke="#b85450" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mb85450)" />
+<text x="700" y="395" font-size="12" font-style="italic" fill="#b85450" >waits for you</text>
+<path d="M980 310 L980 210" fill="none" stroke="#b85450" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mb85450)" />
+<path d="M1120 920 L1145 920 L1145 1300 L725 1300 L725 1320" fill="none" stroke="#9673a6" stroke-width="1.6"  marker-end="url(#m9673a6)" />
+<text x="1010" y="1294" font-size="12" font-style="italic" fill="#9673a6" >reads job folders</text>
+<text x="40" y="1458" font-size="12.5" fill="#777">Stack: React + Three.js · Node.js / Express / WebSocket · Claude (Claude Code or our own harness on the Claude API) · MCP for connected apps</text>
+</svg>

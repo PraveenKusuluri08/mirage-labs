@@ -1,0 +1,49 @@
+{
+  "name": "agent-office",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A desert-office multi-agent company powered by your Claude Code subscription",
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c yellow,cyan \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "node --watch-path=server server/index.js",
+    "dev:client": "vite --config client/vite.config.ts",
+    "demo": "MOCK=1 npm run dev",
+    "build": "vite build --config client/vite.config.ts",
+    "start": "node server/index.js",
+    "typecheck": "tsc -p client/tsconfig.json --noEmit",
+    "test": "node --test test/logic.test.js test/repos.test.js test/oauth.test.js test/harness.test.js test/skills.test.js test/deploy.test.js test/social.test.js test/careers.test.js test/usage.test.js test/sitecheck.test.js test/intake.test.js test/webimage.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.3.0",
+    "docx": "^9.12.0",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "imapflow": "^1.0.186",
+    "nodemailer": "^6.9.16",
+    "pdf-parse": "^1.1.1",
+    "pdfkit": "^0.20.2",
+    "playwright-core": "^1.64.1",
+    "pptxgenjs": "^4.0.1",
+    "qrcode": "^1.5.4",
+    "simple-icons": "^16.35.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@react-three/drei": "^9.122.0",
+    "@react-three/fiber": "^8.18.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.169.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-markdown": "^9.0.1",
+    "remark-gfm": "^4.0.0",
+    "three": "^0.169.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}
