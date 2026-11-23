@@ -1598,6 +1598,18 @@ button.small { padding: 6px 12px; font-size: 12.5px; }
 .job-needs p { margin: 0; font-size: 13px; line-height: 1.45; }
 .jn-head { font-size: 12px; font-weight: 700; color: var(--warn); }
 .job-needs .row button { flex: 1; }
+.jh-price { font-size: 12px; border-radius: 10px; background: rgba(0, 0, 0, .18); padding: 7px 10px; }
+.jh-price summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.jh-price summary::-webkit-details-marker { display: none; }
+.jh-price summary b { color: var(--text); }
+.jp-bar { flex: 1; min-width: 40px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.jp-bar i { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
+.jh-price[open] .quote-table { margin-top: 8px; }
+.quote-table { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.quote-table > div { display: flex; justify-content: space-between; gap: 12px; }
+.quote-table > div span:last-child { font-variant-numeric: tabular-nums; color: var(--text); }
+.quote-table .qt-total { border-top: 1px solid rgba(255, 255, 255, .1); padding-top: 4px; font-weight: 600; }
+.quote-table p { margin: 4px 0 0; }
 .job-needs.plain .talk { padding: 0; border: none; background: none; box-shadow: none; }
 
 .job-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line-2); }
@@ -2231,3 +2243,54 @@ button.small { padding: 6px 12px; font-size: 12.5px; }
 
 /* A sheet opened from a scrolled modal stays on screen instead of sitting at the top of the modal. */
 .skills-modal .apps-sheet, .usage-modal .apps-sheet { position: fixed; z-index: 90; border-radius: 0; }
+
+/* Office Replay */
+.replay-bar{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid var(--line, rgba(127,127,127,.25));border-radius:12px}
+.replay-bar .rb-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f59e0b;color:#111;font-size:13px;flex:none}
+.replay-bar .rb-words{display:flex;flex-direction:column;flex:1;min-width:0}
+.replay-bar .rb-words span{font-size:12.5px;opacity:.75}
+.gl-replay{margin-top:10px}
+@media (max-width:600px){.replay-bar{flex-wrap:wrap}.replay-bar .rb-words{flex-basis:calc(100% - 46px)}}
+
+/* Claude Code sessions */
+.sessions { flex: 1; display: flex; min-height: 0; background: var(--bg-2); }
+.ss-main { flex: 1; overflow: auto; padding: 22px; min-width: 0; }
+.ss-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.ss-head h2 { margin: 0 0 4px; font-size: 20px; }
+.ss-head p { margin: 0; }
+.ss-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.ss-filter { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: inherit; font-size: 12.5px; cursor: pointer; }
+.ss-filter.on { border-color: var(--accent, #6366f1); }
+.ss-filter b { font-variant-numeric: tabular-nums; }
+.ss-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #6b7280; flex: none; }
+.ss-dot.working { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.18); }
+.ss-dot.waiting { background: #f59e0b; }
+.ss-dot.blocked { background: #ef4444; }
+.ss-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.ss-room { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); padding: 12px; }
+.ss-room header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.ss-room header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-desks { display: flex; flex-direction: column; gap: 8px; }
+.ss-desk { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: inherit; cursor: pointer; }
+.ss-desk:hover, .ss-desk.open { border-color: var(--accent, #6366f1); }
+.ss-monitor { width: 26px; height: 18px; border-radius: 4px; background: #374151; flex: none; margin-top: 2px; border: 2px solid #1f2937; }
+.ss-desk.working .ss-monitor { background: #22c55e; }
+.ss-desk.waiting .ss-monitor { background: #f59e0b; }
+.ss-desk.blocked .ss-monitor { background: #ef4444; }
+.ss-words { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.ss-words b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; opacity: .75; }
+.ss-last { font-size: 12.5px; opacity: .7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ss-panel { width: 440px; flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); min-height: 0; }
+.ss-panel-head { display: flex; align-items: center; gap: 8px; padding: 14px; border-bottom: 1px solid var(--line); }
+.ss-feed { flex: 1; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ss-step b { font-size: 12px; opacity: .7; }
+.ss-step p { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 13.5px; line-height: 1.45; }
+.ss-step.you p { background: var(--bg-2); border-radius: 10px; padding: 8px 10px; }
+.ss-step.tool { font-size: 12.5px; opacity: .7; font-family: ui-monospace, Menlo, monospace; display: flex; gap: 6px; align-items: center; word-break: break-all; }
+.ss-step.error { color: #ef4444; font-size: 12.5px; }
+.ss-compose { border-top: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ss-compose textarea { width: 100%; resize: vertical; border-radius: 10px; padding: 8px 10px; font: inherit; }
+.ss-compose-row { display: flex; gap: 10px; align-items: flex-start; }
+.ss-compose-row span { flex: 1; }
+@media (max-width: 900px) { .sessions { flex-direction: column; } .ss-panel { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 60vh; } }

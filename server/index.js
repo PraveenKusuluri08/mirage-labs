@@ -12,6 +12,7 @@ import { CLAUDE_BIN } from './claudeRunner.js';
 import { COOKIE, Remote, isLocalHostHeader, isLoopbackAddr, lanAddresses, parseCookies } from './remote.js';
 import { Files, isInside } from './files.js';
 import { agentById } from './roster.js';
+import { ClaudeSessions } from './sessions.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = process.env.OFFICE_DATA || path.join(ROOT, 'data');
@@ -50,6 +51,9 @@ const accounts = new Accounts(DATA_DIR);
 const office = new Office({ dataDir: DATA_DIR, workspaceDir: WORKSPACE_DIR, legacyWorkspace: LEGACY_WORKSPACE, accounts, port: PORT });
 const remote = new Remote(DATA_DIR);
 const files = new Files({ dataDir: DATA_DIR, workspaceDir: WORKSPACE_DIR });
+const realOr = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+// Your own Claude Code sessions. The office's jobs (its workspace and scratch folders) are left out.
+const sessions = new ClaudeSessions({ claudeBin: CLAUDE_BIN, hide: [WORKSPACE_DIR, os.tmpdir(), realOr(WORKSPACE_DIR), realOr(os.tmpdir()), LEGACY_WORKSPACE] });
 accounts.refreshAll();
 
 let claudeVersion = null;
@@ -179,7 +183,12 @@ function auditLabel(req) {
   if (/^\/api\/missions\/[^/]+\/line\/instagram$/.test(p)) return ['job', 'Asked to post a finished post to Instagram'];
   if (/^\/api\/deploy\/hosts\/[^/]+$/.test(p)) return ['settings', `${del || !String(b.token ?? '').trim() ? 'Disconnected' : 'Connected'} ${p.split('/').pop()} for going live`];
   if (/^\/api\/missions\/[^/]+\/test-site$/.test(p)) return ['job', 'Started the pre-launch checks on a site'];
+  if (/^\/api\/missions\/[^/]+\/quote$/.test(p)) return ['job', b.action === 'approve' ? 'Approved a job’s price' : 'Turned down a job’s price'];
+  if (/^\/api\/missions\/[^/]+\/cap$/.test(p)) return ['job', b.action === 'raise' ? 'Let a job spend past its price cap' : 'Stopped a job at its price cap'];
+  if (/^\/api\/missions\/[^/]+\/loop-check$/.test(p)) return ['job', `Decided on a repeated fix: ${b.action}`];
   if (/^\/api\/missions\/[^/]+\/phone-checked$/.test(p)) return null;
+  if (/^\/api\/sessions\/[^/]+\/message$/.test(p)) return ['job', `Sent a message to a Claude Code session: ${String(b.text ?? '').slice(0, 120)}`];
+  if (/^\/api\/sessions\/[^/]+\/stop$/.test(p)) return ['job', 'Stopped a Claude Code session'];
   if (/^\/api\/missions\/[^/]+\/deploy$/.test(p)) return ['job', `Asked to put a job online on ${b.host}`];
   if (/^\/api\/missions\/[^/]+\/save-code$/.test(p)) return ['code', 'Asked to save a job’s code to GitHub'];
   if (/^\/api\/skills\/[^/]+$/.test(p)) return ['studio', del ? `Removed the ${p.split('/').pop()} skill` : `Changed the ${p.split('/').pop()} skill`];
@@ -318,6 +327,21 @@ app.post('/api/missions/:id/blueprint', need('missions'), wrap((req) => {
   const action = req.body?.action;
   if (!['approve', 'revise'].includes(action)) throw new Error('action must be approve or revise');
   office.respondBlueprint(req.params.id, action, String(req.body?.feedback ?? ''));
+}));
+app.post('/api/missions/:id/quote', need('missions'), wrap((req) => {
+  const action = req.body?.action;
+  if (!['approve', 'cancel'].includes(action)) throw new Error('action must be approve or cancel');
+  office.respondQuote(req.params.id, action);
+}));
+app.post('/api/missions/:id/cap', need('missions'), wrap((req) => {
+  const action = req.body?.action;
+  if (!['raise', 'stop'].includes(action)) throw new Error('action must be raise or stop');
+  office.respondCap(req.params.id, action);
+}));
+app.post('/api/missions/:id/loop-check', need('missions'), wrap((req) => {
+  const action = req.body?.action;
+  if (!['stronger', 'anyway', 'stop'].includes(action)) throw new Error('action must be stronger, anyway or stop');
+  office.respondLoopCheck(req.params.id, action);
 }));
 app.post('/api/missions/:id/mac-approval', macOnly, wrap((req) => {
   const action = req.body?.action;
@@ -467,6 +491,24 @@ app.post('/api/deploy/hosts/:id', macOnly, wrap((req) => office.deploys.setToken
 app.delete('/api/deploy/hosts/:id', macOnly, wrap((req) => office.deploys.setToken(req.params.id, '').then((r) => (office.changed(), r))));
 app.post('/api/missions/:id/test-site', macOnly, wrap((req) => office.testSite(req.params.id)));
 app.post('/api/missions/:id/phone-checked', macOnly, wrap((req) => office.confirmPhone(req.params.id, req.body?.checked === true)));
+app.get('/api/sessions', macOnly, wrap(() => sessions.list()));
+app.get('/api/sessions/:id', macOnly, wrap((req) => sessions.feed(req.params.id)));
+app.post('/api/sessions/:id/message', macOnly, wrap((req) => sessions.send(req.params.id, req.body?.text)));
+app.post('/api/sessions/:id/stop', macOnly, wrap((req) => sessions.stop(req.params.id)));
+app.get('/api/missions/:id/replay', need('missions'), wrap((req) => office.replayOf(req.params.id)));
+app.post('/api/missions/:id/replay-share', macOnly, wrap((req) => office.setReplayShare(req.params.id, req.body?.on === true)));
+// The replay as one page: watch it here, or download it to post anywhere.
+app.get('/replay/:id', need('missions'), (req, res, next) => {
+  try {
+    const html = office.replayHtml(req.params.id);
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'");
+    if (req.query.download) res.setHeader('Content-Disposition', 'attachment; filename="mirage-replay.html"');
+    res.type('html').send(html);
+  } catch (err) {
+    next(err);
+  }
+});
 app.post('/api/missions/:id/deploy', macOnly, wrap((req) => office.goLive(req.params.id, String(req.body?.host ?? ''), { force: req.body?.force === true })));
 app.post('/api/missions/:id/save-code', macOnly, wrap((req) => office.saveCode(req.params.id)));
 app.post('/api/skills/import', macOnly, wrap((req) => office.skills.importFromClaude(req.body?.ids)));

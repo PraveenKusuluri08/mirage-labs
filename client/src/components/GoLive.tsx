@@ -126,6 +126,13 @@ export function GoLive({ mission, hosts, isMac }: { mission: Mission; hosts: Dep
         })}
       </div>
 
+      {isMac && (
+        <label className="gl-confirm gl-replay">
+          <input type="checkbox" checked={mission.shareReplay !== false} disabled={working} onChange={(e) => act(() => api.post(`/api/missions/${mission.id}/replay-share`, { on: e.target.checked }))} />
+          <span>Add the Office Replay and a small “Built by AI agents · watch how” badge to the site</span>
+        </label>
+      )}
+
       {github && (
         <div className="gl-code">
           <AppLogo id="github" size={28} />

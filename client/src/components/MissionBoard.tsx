@@ -29,7 +29,10 @@ interface Props {
 
 export const STATUS: Record<Mission['status'], string> = {
   awaiting_mac_approval: 'Waiting for approval',
+  awaiting_loop_check: 'Check this fix',
   planning: 'Getting started',
+  awaiting_quote: 'Price needs your OK',
+  over_cap: 'Paused at the price cap',
   in_progress: 'Working on it',
   awaiting_approval: 'Waiting for your OK',
   needs_input: 'Waiting for your answer',
@@ -247,7 +250,7 @@ function jobSteps(mission: Mission, tasks: Task[], teams: Record<TeamId, Team>):
     id: 'plan',
     title: assignments.length || !planned ? 'Understand what you need and pick the team' : 'Work out your answer',
     people: ['maya'],
-    state: planned ? 'done' : ended ? halt : mission.status === 'awaiting_mac_approval' ? 'next' : 'now',
+    state: planned ? 'done' : ended ? halt : mission.status === 'awaiting_mac_approval' || mission.status === 'awaiting_loop_check' ? 'next' : 'now',
   }];
   for (const a of assignments) {
     const team = teams[a.team];
@@ -273,6 +276,12 @@ function headline(mission: Mission, working: Agent[], agents: Agent[]): { icon: 
   switch (mission.status) {
     case 'awaiting_mac_approval':
       return { icon: '📱', title: 'Waiting for approval', text: `Sent from ${mission.source ?? 'another device'}. It starts once someone approves it on the Mac.`, tone: 'you' };
+    case 'awaiting_loop_check':
+      return { icon: '🔁', title: 'Check this fix first', text: 'This looks like the same fix again. It hasn’t started, so nothing has been spent.', tone: 'you' };
+    case 'awaiting_quote':
+      return { icon: '💲', title: 'Price needs your OK', text: `About $${mission.quote?.estimateUsd.toFixed(2) ?? '?'}. Nothing more is spent until you say go.`, tone: 'you' };
+    case 'over_cap':
+      return { icon: '⏸', title: 'Paused at the price cap', text: `It has spent $${mission.costUsd.toFixed(2)} of its $${mission.capUsd?.toFixed(2) ?? '?'} cap. Keep going, or stop and keep what’s done.`, tone: 'you' };
     case 'planning':
       return { icon: '🧭', title: 'Getting started', text: 'Maya is reading your request and choosing who should work on it.', tone: 'work' };
     case 'in_progress':
@@ -348,6 +357,15 @@ function MissionView({ mission, tasks, agents, teams, canControl, isMac, onSelec
     }
   };
 
+  const decide = async (what: 'quote' | 'cap' | 'loop-check', action: string) => {
+    setError(null);
+    try {
+      await api.post(`/api/missions/${mission.id}/${what}`, { action });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
   const steps = jobSteps(mission, mTasks, teams);
   const doneSteps = steps.filter((s) => s.state === 'done').length;
   const head = headline(mission, working, agents);
@@ -388,6 +406,7 @@ function MissionView({ mission, tasks, agents, teams, canControl, isMac, onSelec
           {mission.broughtForward && !mission.attachments?.length && <span className="jh-note">📎 Using the files from the earlier job</span>}
           {!!mission.broughtIn?.length && <span className="jh-note">Also helping: {names(mission.broughtIn, agents)}</span>}
         </div>
+        {mission.quote && <PriceLine mission={mission} />}
         <div className="jh-foot">
           <span className="muted small">{active ? `Started ${howLong(elapsed)} ago` : `Took ${howLong(elapsed)}`}{mission.source ? ` · sent from ${mission.source}` : ''}{mission.simulation ? ' · practice run' : ''}</span>
           {active && canControl && <button className="small-btn ghost-danger" onClick={() => api.post(`/api/missions/${mission.id}/cancel`)}>Stop</button>}
@@ -428,6 +447,56 @@ function MissionView({ mission, tasks, agents, teams, canControl, isMac, onSelec
           ) : (
             <div className="hint">Waiting for someone to approve it on the Mac.</div>
           )}
+        </div>
+      )}
+
+      {mission.status === 'awaiting_loop_check' && mission.loopCheck && (
+        <div className="job-needs">
+          <div className="jn-head">✋ Needs you</div>
+          <p>{mission.loopCheck.text}</p>
+          {mission.loopCheck.spentUsd > 0 && <p className="muted small">Spent on fixes for this work so far: ${mission.loopCheck.spentUsd.toFixed(2)}.</p>}
+          {canControl ? (
+            <div className="row">
+              <button className="primary" onClick={() => decide('loop-check', 'stronger')}>Try a stronger model</button>
+              <button onClick={() => decide('loop-check', 'anyway')}>Run it anyway</button>
+              <button className="ghost-danger" onClick={() => decide('loop-check', 'stop')}>Don’t run it</button>
+            </div>
+          ) : <div className="hint">Waiting for someone to decide on the Mac.</div>}
+          <span className="muted small">Tip: saying exactly what you see (“the menu button does nothing on iPhone”) helps more than “fix it again”.</span>
+        </div>
+      )}
+
+      {mission.status === 'awaiting_quote' && mission.quote && (
+        <div className="job-needs">
+          <div className="jn-head">✋ Needs you</div>
+          <p>Maya planned the work. Here’s the price before anyone starts:</p>
+          <QuoteTable quote={mission.quote} />
+          {canControl && (
+            <div className="row">
+              <button className="primary" onClick={() => decide('quote', 'approve')}>Go ahead, up to ${mission.quote.capUsd.toFixed(2)}</button>
+              <button className="ghost-danger" onClick={() => decide('quote', 'cancel')}>Not now</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {mission.status === 'over_cap' && (
+        <div className="job-needs">
+          <div className="jn-head">✋ Needs you</div>
+          <p>This job reached its price cap of ${mission.capUsd?.toFixed(2)} (quoted about ${mission.quote?.estimateUsd.toFixed(2)}). Steps already running will finish; nothing new starts until you decide.</p>
+          {canControl && (
+            <div className="row">
+              <button className="primary" onClick={() => decide('cap', 'raise')}>Keep going (+${Math.max(0.5, (mission.quote?.estimateUsd ?? 1) / 2).toFixed(2)})</button>
+              <button className="ghost-danger" onClick={() => decide('cap', 'stop')}>Stop and keep what’s done</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {mission.status === 'done' && mission.isFix && mission.changedFiles === 0 && (
+        <div className="job-problem">
+          <b>This fix changed nothing</b>
+          <span>No file was added, changed or removed. If the problem is still there, describe exactly what you see, or try the Quality preset.</span>
         </div>
       )}
 
@@ -483,6 +552,7 @@ function MissionView({ mission, tasks, agents, teams, canControl, isMac, onSelec
             </div>
           )}
           {mission.status === 'done' && <ResultCardView mission={mission} agents={agents} onOpenBriefing={onOpenBriefing} onOpenLine={onOpenLine} />}
+          {['done', 'failed', 'cancelled'].includes(mission.status) && !mission.scratch && <ReplayBar mission={mission} />}
           {mission.status === 'done' && <GoLive mission={mission} hosts={deployHosts} isMac={isMac} />}
           {mission.blueprint && mission.status !== 'awaiting_approval' && (
             <button className="job-link" onClick={() => onOpenBlueprint(mission)}>🎨 See the plan the team drew (version {mission.blueprint.version})</button>
@@ -669,6 +739,50 @@ function FolderPath({ mission, isMac, message, onOpen }: {
         <span title="Open this folder on the Mac running the office">{job}</span>
       )}
       {message && <span className="folder-msg">{message}</span>}
+    </div>
+  );
+}
+
+/** Quoted, spent so far and the cap, as one line under the request. */
+function PriceLine({ mission }: { mission: Mission }) {
+  const q = mission.quote!;
+  const spent = mission.costUsd || 0;
+  const pct = Math.min(100, Math.round((spent / (mission.capUsd || q.capUsd)) * 100));
+  return (
+    <details className="jh-price">
+      <summary>
+        <span>💲 Quoted <b>${q.estimateUsd.toFixed(2)}</b></span>
+        <span className="jp-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
+        <span className="muted">spent ${spent.toFixed(2)} · cap ${(mission.capUsd ?? q.capUsd).toFixed(2)}</span>
+      </summary>
+      <QuoteTable quote={q} />
+    </details>
+  );
+}
+
+function QuoteTable({ quote }: { quote: NonNullable<Mission['quote']> }) {
+  return (
+    <div className="quote-table">
+      {quote.spentAtQuoteUsd > 0 && <div><span>Planning (already done)</span><span>${quote.spentAtQuoteUsd.toFixed(2)}</span></div>}
+      {quote.lines.map((l, i) => <div key={i}><span>{l.label}</span><span>${l.usd.toFixed(2)}</span></div>)}
+      <div className="qt-total"><span>Most likely</span><span>${quote.lowUsd.toFixed(2)}–${quote.highUsd.toFixed(2)}</span></div>
+      <div className="qt-total"><span>Never more than, without asking you</span><span>${quote.capUsd.toFixed(2)}</span></div>
+      <p className="muted small">{quote.basis === 'history' ? 'Priced from what similar steps cost in your past jobs.' : quote.basis === 'mixed' ? 'Priced from your past jobs where there are enough, typical costs otherwise.' : 'Priced from typical costs. It gets more accurate as you run more jobs.'}</p>
+    </div>
+  );
+}
+
+/** Office Replay: watch the job played back in a minute, or download it as one page to share anywhere. */
+function ReplayBar({ mission }: { mission: Mission }) {
+  return (
+    <div className="replay-bar">
+      <span className="rb-icon" aria-hidden="true">▶</span>
+      <div className="rb-words">
+        <b>Office Replay</b>
+        <span>Watch how the team planned, built and checked this, in about a minute. Nothing is shown from your files.</span>
+      </div>
+      <a className="small-btn primary" href={`/replay/${mission.id}`} target="_blank" rel="noreferrer">Watch</a>
+      <a className="small-btn" href={`/replay/${mission.id}?download=1`}>Download</a>
     </div>
   );
 }

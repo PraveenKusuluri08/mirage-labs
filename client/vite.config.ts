@@ -12,6 +12,7 @@ export default defineConfig({
     host: '127.0.0.1',
     proxy: {
       '/api': target,
+      '/replay': target,
       '/ws': { target, ws: true },
     },
   },

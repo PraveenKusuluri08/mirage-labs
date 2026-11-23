@@ -20,6 +20,7 @@ import { EditionPicker } from './components/EditionPicker';
 import { ActivityLog } from './components/ActivityLog';
 import { CodeView } from './components/CodeView';
 import { CareersView } from './components/CareersView';
+import { SessionsView } from './components/SessionsView';
 import { UsageModal, money } from './components/UsageModal';
 import { LineView } from './components/LineView';
 
@@ -42,7 +43,7 @@ const webglAvailable = (() => {
   }
 })();
 
-type View = 'base' | '3d' | '2d' | 'files' | 'code' | 'line' | 'careers';
+type View = 'base' | '3d' | '2d' | 'files' | 'code' | 'line' | 'careers' | 'sessions';
 type PhoneTab = 'office' | 'mission' | 'team' | 'files' | 'chat';
 
 const stored = <T extends string>(key: string, allowed: T[], fallback: T): T => {
@@ -72,7 +73,7 @@ export default function App() {
   const [blueprintFor, setBlueprintFor] = useState<string | null>(null);
   const [briefingFor, setBriefingFor] = useState<string | null>(null);
   const [night, setNight] = useState(() => localStorage.getItem('office.night') === '1');
-  const [view, setView] = useState<View>(() => stored('office.view.v3', ['base', '3d', '2d', 'files', 'code', 'line', 'careers'], 'base'));
+  const [view, setView] = useState<View>(() => stored('office.view.v3', ['base', '3d', '2d', 'files', 'code', 'line', 'careers', 'sessions'], 'base'));
   const [leftOpen, setLeftOpen] = useState(() => localStorage.getItem('office.left') !== '0');
   const [rightOpen, setRightOpen] = useState(() => localStorage.getItem('office.right') !== '0');
   const [phoneTab, setPhoneTab] = useState<PhoneTab>('office');
@@ -342,7 +343,7 @@ export default function App() {
             <button key={id} className={phoneTab === id ? 'on' : ''} onClick={() => setPhoneTab(id)}>
               <span className="tab-icon">{icon}</span>
               <span>{label}</span>
-              {id === 'mission' && (held.length > 0 || active?.status === 'awaiting_approval') && <i className="badge" />}
+              {id === 'mission' && (held.length > 0 || ['awaiting_approval', 'awaiting_quote', 'over_cap', 'awaiting_loop_check'].includes(active?.status ?? '')) && <i className="badge" />}
             </button>
           ))}
         </nav>
@@ -395,6 +396,7 @@ export default function App() {
             <button className={view === '2d' ? 'on' : ''} onClick={() => setView('2d')}>2D</button>
             {(state.studio?.edition === 'marketing' || state.studio?.edition === 'everything' || state.missions.some((m) => m.line)) && <button className={view === 'line' ? 'on' : ''} onClick={() => setView('line')}>Line</button>}
             <button className={view === 'files' ? 'on' : ''} onClick={() => setView('files')}>Files</button>
+            {isMac && <button className={view === 'sessions' ? 'on' : ''} onClick={() => setView('sessions')} title="Your Claude Code sessions from terminals">Sessions</button>}
             {isMac && state.careers?.found && <button className={view === 'careers' ? 'on' : ''} onClick={() => setView('careers')}>Careers</button>}
             {isMac && (state.studio?.edition === 'developer' || state.studio?.edition === 'everything' || (state.repos?.length ?? 0) > 0) && <button className={view === 'code' ? 'on' : ''} onClick={() => setView('code')}>Code</button>}
           </div>
@@ -415,6 +417,8 @@ export default function App() {
             <div className="stage-pane"><CareersView careers={state.careers} missions={state.missions} agents={state.agents} onOpenJob={(id) => { setMissionId(id); setRightOpen(true); }} spentToday={state.spentTodayUsd ?? 0} /></div>
           ) : view === 'code' && isMac ? (
             <CodeView repos={state.repos ?? []} missions={state.missions} missionId={missionId} onPickMission={setMissionId} />
+          ) : view === 'sessions' && isMac ? (
+            <SessionsView />
           ) : view === 'files' ? (
             <div className="stage-pane"><FilesView shares={state.remote.shares} viewer={viewer} activeMission={active} /></div>
           ) : view === 'base' ? (

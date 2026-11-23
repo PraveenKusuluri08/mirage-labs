@@ -1,9 +1,11 @@
 {
-  "name": "agent-office",
+  "name": "mirage-labs",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "A desert-office multi-agent company powered by your Claude Code subscription",
+  "description": "An AI office: 20 agents in 10 teams plan, build, test and ship work from one line, on your own Claude subscription",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=20" },
   "scripts": {
     "dev": "concurrently -k -n server,client -c yellow,cyan \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "node --watch-path=server server/index.js",
@@ -12,7 +14,7 @@
     "build": "vite build --config client/vite.config.ts",
     "start": "node server/index.js",
     "typecheck": "tsc -p client/tsconfig.json --noEmit",
-    "test": "node --test test/logic.test.js test/repos.test.js test/oauth.test.js test/harness.test.js test/skills.test.js test/deploy.test.js test/social.test.js test/careers.test.js test/usage.test.js test/sitecheck.test.js test/intake.test.js test/webimage.test.js"
+    "test": "node --test test/logic.test.js test/repos.test.js test/oauth.test.js test/harness.test.js test/skills.test.js test/deploy.test.js test/social.test.js test/careers.test.js test/usage.test.js test/sitecheck.test.js test/intake.test.js test/webimage.test.js test/quote.test.js test/replay.test.js test/sessions.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",

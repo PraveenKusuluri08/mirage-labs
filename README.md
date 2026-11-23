@@ -1,17 +1,64 @@
-# Mirage Labs — Agent Office
+# Mirage Labs
 
-A multi-agent "company" in an open-air desert office. You are the CEO: give the Manager a task and watch the animated agents plan, design, research, build, review and report back — or ask the Personal Assistants to check Gmail and fill a shopping cart. Every agent is a headless [Claude Code](https://docs.claude.com/en/docs/claude-code) session, so the work runs on your own Claude subscription.
+**An AI office that plans, builds, tests and ships, from one line.**
+
+You are the CEO. Type what you need ("a landing page for my coffee brand"). Maya, the manager, staffs a squad
+from 20 AI agents in 10 teams. Design draws a blueprint you approve, builders work in parallel, QA checks the
+result in a real browser, and you get a priced, tested result you can put online in one click. You can watch
+all of it happen in a 3D office, and share a replay of it afterwards.
+
+It runs on your machine, on your own Claude Code (or ChatGPT/Codex) subscription, or on its own agent harness
+with a Claude API key. No account, no telemetry, nothing leaves your Mac except the model calls.
+
+<p align="center"><img src="docs/architecture/mirage-architecture.png" width="860" alt="Mirage Labs architecture: client, API, orchestrator, agents and execution layers"></p>
+
+## What it does
+
+- **One line in, finished work out.** Websites and apps, research, decks (`.pptx`), documents (`.docx`), spreadsheets (`.xlsx`), PDFs, emails and social posts.
+- **A real team, not one chatbot.** A manager plans a task graph; independent squads run in parallel; agents hand off results and talk to each other (`@Name:`), ask you questions (`ASK_CEO:`) or ask research for facts (`NEED_RESEARCH:`).
+- **Least privilege per team.** Each team gets only the tools it needs. QA can read code but can't edit it.
+- **Price before work.** After planning you see a quote with a range, built from what your own past jobs cost. A hard cap pauses the job before it overspends, and a fix-loop guard stops you paying for the same fix twice.
+- **Checks before going live.** Headless Chrome tests console errors, dead links, images, phone fit, tap sizes and slow-connection load, and catches forms that show "success" without sending anything. Then a QR code to try it on your real phone.
+- **One-click Go Live** to Vercel or Netlify, and save the code to a private GitHub repo. Nothing is published until you click.
+- **Office Replay.** Every finished job becomes a one-minute replay you can share: who planned, who built, what QA caught, what it cost. Live sites can carry a small "Built by AI agents · watch how" badge.
+- **Your Claude Code sessions, too.** The Sessions tab shows the sessions you run in terminals, grouped by project, with working / your move / blocked / idle status. Open one to read it and send it a message.
+- **Two engines.** Headless Claude Code (or Codex) sessions on your subscription, or the built-in **Mirage harness**: Mirage's own agent loop on the Claude API with streaming, tool use and per-token cost tracking.
+- **Safe by default.** Agents are confined to the job's folder, the server listens on 127.0.0.1 only, mutating requests need a CSRF header, and anything that sends mail, spends money or publishes waits for you.
 
 ## Run it
 
+Requirements: Node 20+ and the `claude` CLI signed in (`claude auth login`).
+
 ```bash
-cd agent-office
 npm install
 npm run dev        # http://127.0.0.1:5173
-npm run demo       # same, but starts in simulation mode (no Claude calls)
+npm run demo       # same, in simulation mode: no model calls, nothing is spent
+npm test           # the test suite, no model calls
 ```
 
-Requirements: Node 20+ and the `claude` CLI signed in (`claude auth login`). Use `npm run build && npm start` to serve the built app from http://127.0.0.1:4317.
+`npm run build && npm start` serves the built app from http://127.0.0.1:4317.
+
+## How it is built
+
+| Layer | What | Where |
+| --- | --- | --- |
+| Client | React + Vite, 3D office with three.js / react-three-fiber, live over WebSocket | `client/src` |
+| Server | Node.js + Express (about 120 routes) and `ws` | `server/index.js` |
+| Orchestrator | `Office`: plan → task graph → squads in parallel → review → report; approvals, budgets, quote and cap | `server/orchestrator.js`, `server/quote.js` |
+| Model layer | `callModel()`: at most 3 calls at once, account rotation on usage limits, budget check before every call | `server/claudeRunner.js`, `server/codexRunner.js` |
+| Harness | Mirage's own agent loop on the Claude API, tools confined to the job folder | `server/harness/` |
+| Verification | Headless Chrome site checks | `server/sitecheck.js` |
+| Go live | Vercel, Netlify, GitHub | `server/deploy.js` |
+| Replay | Job story from saved tasks and messages, self-contained player page | `server/replay.js` |
+| Sessions | Reads `~/.claude/projects` transcripts, resumes a session with `claude -p --resume` | `server/sessions.js` |
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: see [SECURITY.md](SECURITY.md).
+
+## Licence
+
+[Apache License 2.0](LICENSE).
 
 ## How the company works
 

@@ -126,10 +126,35 @@ export interface MissionConfig {
   approveBlueprints: boolean;
 }
 
+export interface JobQuote {
+  estimateUsd: number;
+  lowUsd: number;
+  highUsd: number;
+  capUsd: number;
+  spentAtQuoteUsd: number;
+  lines: { label: string; usd: number }[];
+  /** Where the prices came from: this office's own past jobs, typical costs, or both. */
+  basis: 'history' | 'typical' | 'mixed';
+  at: number;
+}
+
 export interface Mission {
   id: string;
   prompt: string;
-  status: 'awaiting_mac_approval' | 'planning' | 'in_progress' | 'awaiting_approval' | 'needs_input' | 'finalizing' | 'done' | 'failed' | 'cancelled';
+  status: 'awaiting_mac_approval' | 'awaiting_loop_check' | 'planning' | 'awaiting_quote' | 'in_progress' | 'awaiting_approval' | 'needs_input' | 'over_cap' | 'finalizing' | 'done' | 'failed' | 'cancelled';
+  /** The price, worked out once Maya has a plan. */
+  quote?: JobQuote | null;
+  /** The job may not start a new model call past this. */
+  capUsd?: number | null;
+  capRaisedUsd?: number;
+  /** A request to repair earlier work. */
+  isFix?: boolean;
+  /** Going live adds the Office Replay page and its badge, unless this is false. */
+  shareReplay?: boolean;
+  /** Why this fix was held before it ran, and what the CEO decided. */
+  loopCheck?: { reason: 'no-change' | 'repeat'; fixes: number; spentUsd: number; text: string; decision?: string } | null;
+  /** For a follow-up: how many files it added, changed or removed. */
+  changedFiles?: number;
   /** Questions agents asked the CEO during this job. */
   questions?: MissionQuestion[];
   /** Notes the CEO added while it ran. */
@@ -255,6 +280,7 @@ export interface Settings {
   provider: 'claude' | 'chatgpt';
   dailyBudgetUsd?: number;
   jobBudgetUsd?: number;
+  quoteAskAboveUsd?: number;
   trust?: { web: 'always' | 'ask'; files: 'always' | 'ask'; browser: 'always' | 'ask' };
   notify?: boolean;
 }

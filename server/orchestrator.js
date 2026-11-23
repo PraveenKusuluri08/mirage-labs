@@ -26,11 +26,13 @@ import * as keychain from './secrets.js';
 import { runHarness, resolveModel } from './harness/index.js';
 import { Deploys, buildProject, inspectProject, siteName } from './deploy.js';
 import { Previews, checkSite, fingerprint, stageSite } from './sitecheck.js';
+import { capRaise, costHistory, countChanges, digestFolder, isFixRequest, loopCheck, quoteJob } from './quote.js';
 import { BRIEF_SCHEMA, INTAKE_SYSTEM, heuristicBrief, intakePrompt, looksLikeSite, normalizeBrief, siteBriefText } from './intake.js';
 import { Social, checkPost, preparePictures, publishInstagram } from './social.js';
 import { CAREER_SYSTEM, Careers, careerCard, careerPrompt } from './careers.js';
 import { parseLimits, summarize } from './usage.js';
 import { optimizeForWeb } from './webimage.js';
+import { REPLAY_FILE, addBadge, buildReplay, loadReplay, renderReplayHtml, saveReplay } from './replay.js';
 
 const TALK_MAX_ROUNDS = 4;
 const TALK_MAX_PEOPLE = 3;
@@ -142,6 +144,8 @@ export function pickEarlierJob(missions, asked, { siteOf = hasSite } = {}) {
 
 const MAX_LOG = 500;
 const DONE_STATES = ['done', 'failed', 'cancelled'];
+/** Jobs that have not started yet, so a restart leaves them waiting instead of failing them. */
+const HELD_STATES = ['awaiting_mac_approval', 'awaiting_loop_check'];
 const MAX_TRIES = 3;
 
 const pause = (ms, signal) => new Promise((resolve, reject) => {
@@ -204,6 +208,8 @@ const DEFAULT_SETTINGS = {
   /** Estimated model spend limits in USD; 0 means no limit. */
   dailyBudgetUsd: 0,
   jobBudgetUsd: 0,
+  /** A job quoted above this waits for the CEO's OK before the squads start; 0 means never ask. */
+  quoteAskAboveUsd: 1,
   /**
    * What agents may do without asking each time. Web search and reading/writing inside the job's own
    * folder are low risk, so they run straight away; the browser asks. Sending, posting, buying and
@@ -397,6 +403,9 @@ export class Office extends EventEmitter {
     this.port = port;
     this.controllers = new Map();
     this.approvals = new Map();
+    // Jobs paused at their price cap, and each running follow-up's files before it started.
+    this.capWaits = new Map();
+    this.digests = new Map();
     this.gateWaiters = new Map();
     this.answerWaiters = new Map();
     this.locks = new Map();
@@ -538,7 +547,7 @@ export class Office extends EventEmitter {
       }
       for (const [id, entries] of Object.entries(saved.logs ?? {})) if (this.logs[id]) this.logs[id] = entries;
       for (const m of this.state.missions) {
-        if (!DONE_STATES.includes(m.status) && m.status !== 'awaiting_mac_approval') {
+        if (!DONE_STATES.includes(m.status) && !HELD_STATES.includes(m.status)) {
           m.status = 'failed';
           m.error = 'Interrupted by a server restart';
         }
@@ -1193,7 +1202,7 @@ export class Office extends EventEmitter {
       if (patch.engine === 'harness' && !this.harnessKey()) throw new Error('Add a Claude API key first');
       s.engine = patch.engine;
     }
-    for (const k of ['dailyBudgetUsd', 'jobBudgetUsd']) {
+    for (const k of ['dailyBudgetUsd', 'jobBudgetUsd', 'quoteAskAboveUsd']) {
       if (patch[k] != null && Number.isFinite(Number(patch[k]))) s[k] = Math.max(0, Math.min(10000, Math.round(Number(patch[k]) * 100) / 100));
     }
     if (['claude', 'chatgpt'].includes(patch.provider)) {
@@ -1685,6 +1694,7 @@ export class Office extends EventEmitter {
   async callModel(spec, cfg, onEvent, agentId) {
     const settings = this.state.settings;
     if (cfg.simulation) return runMock({ ...spec, onEvent });
+    if (spec.missionId) await this.holdAtCap(spec.missionId, spec.signal);
     this.checkBudget(spec);
     const provider = cfg.provider || settings.provider || 'claude';
     if (this.usesHarness(spec, provider)) return runHarness({ ...spec, apiKey: this.harnessKey(), onEvent });
@@ -2169,11 +2179,17 @@ export class Office extends EventEmitter {
     const ed = this.studio.edition();
     const line = LINES[lineId] ? lineId : !playbookId && !mission.repoId && !followUpOf && (!ed || ed === 'everything' || ed === 'marketing') ? lineFor(asked) : null;
     if (line) mission.line = newLine(line);
-    if (source && holdForMac) mission.status = 'awaiting_mac_approval';
+    mission.isFix = Boolean(earlier) && isFixRequest(asked);
+    const loop = loopCheck(this.state.missions, earlier, asked);
+    if (loop) {
+      mission.loopCheck = loop;
+      mission.status = 'awaiting_loop_check';
+    } else if (source && holdForMac) mission.status = 'awaiting_mac_approval';
     this.state.missions.push(mission);
     this.activity.add('job', `Job started: ${clip(asked, 160)}`, { who: source || 'you', missionId: mission.id });
     this.changed();
-    if (mission.status !== 'awaiting_mac_approval') this.runMission(mission);
+    if (mission.status === 'awaiting_loop_check') this.notify('Check this fix before it runs', loop.text);
+    if (!HELD_STATES.includes(mission.status)) this.runMission(mission);
     return mission;
   }
 
@@ -2285,7 +2301,7 @@ export class Office extends EventEmitter {
   }
 
   cancelMission(id) {
-    const held = this.state.missions.find((m) => m.id === id && m.status === 'awaiting_mac_approval');
+    const held = this.state.missions.find((m) => m.id === id && HELD_STATES.includes(m.status));
     if (held) {
       held.status = 'cancelled';
       held.error = 'Cancelled before it started';
@@ -2298,8 +2314,100 @@ export class Office extends EventEmitter {
     ctrl.userCancelled = true;
     ctrl.abort();
     this.approvals.get(id)?.({ action: 'cancel' });
+    this.capWaits.get(id)?.resolve('stop');
     this.assistant.cancelMission(id);
     return true;
+  }
+
+  /** The CEO's answer to a held fix: a stronger model, the same way anyway, or not at all. */
+  respondLoopCheck(id, action) {
+    const m = this.state.missions.find((x) => x.id === id);
+    if (!m || m.status !== 'awaiting_loop_check') throw new Error('This job is not waiting for a fix check');
+    if (action === 'stop') {
+      m.status = 'cancelled';
+      m.error = 'Stopped before it ran, to avoid another fix that changes nothing';
+      m.finishedAt = Date.now();
+      this.changed();
+      return;
+    }
+    if (action === 'stronger') {
+      m.config = this.resolveConfig({ preset: 'quality' });
+      m.simulation = m.config.simulation;
+    }
+    m.loopCheck = { ...m.loopCheck, decision: action };
+    m.status = 'planning';
+    m.createdAt = Date.now();
+    this.changed();
+    this.runMission(m);
+  }
+
+  /** The CEO's answer to a quote above their limit. */
+  respondQuote(id, action) {
+    const m = this.state.missions.find((x) => x.id === id);
+    if (!m || m.status !== 'awaiting_quote') throw new Error('This job is not waiting for a price OK');
+    const resolve = this.approvals.get(id);
+    if (!resolve) throw new Error('This job is not waiting for a price OK');
+    this.approvals.delete(id);
+    // Turning down the price is the CEO stopping the job, not the job failing.
+    const ctrl = this.controllers.get(id);
+    if (action !== 'approve' && ctrl) ctrl.userCancelled = true;
+    resolve({ action });
+  }
+
+  /** The CEO's answer at the price cap: allow a little more, or stop and keep what is done. */
+  respondCap(id, action) {
+    const wait = this.capWaits.get(id);
+    if (!wait) throw new Error('This job is not paused at its price cap');
+    wait.resolve(action);
+  }
+
+  /**
+   * Waits while a job is at its price cap. Calls already running finish; no new call starts until the
+   * CEO says to keep going (the cap rises by half the quote) or to stop (the job ends, work kept).
+   */
+  async holdAtCap(missionId, signal) {
+    const m = this.state.missions.find((x) => x.id === missionId);
+    if (!m?.capUsd || m.config?.simulation || (m.costUsd || 0) < m.capUsd) return;
+    let wait = this.capWaits.get(m.id);
+    if (!wait) {
+      let resolve;
+      const promise = new Promise((r) => { resolve = r; });
+      wait = { promise, resolve };
+      this.capWaits.set(m.id, wait);
+      const resume = m.status;
+      m.status = 'over_cap';
+      this.sendMessage(m.id, 'maya', 'ceo', 'review', `We've reached this job's price cap of $${m.capUsd.toFixed(2)}. Keep going, or stop and keep what's done?`);
+      this.notify('Job paused at its price cap', `${clip(m.prompt, 80)}: $${(m.costUsd || 0).toFixed(2)} spent`);
+      this.changed();
+      promise.then((action) => {
+        this.capWaits.delete(m.id);
+        if (action === 'raise') {
+          const more = capRaise(m.quote);
+          m.capUsd = Math.round(((m.costUsd || 0) + more) * 100) / 100;
+          m.capRaisedUsd = Math.round(((m.capRaisedUsd || 0) + more) * 100) / 100;
+          m.status = resume;
+          this.sendMessage(m.id, 'ceo', 'maya', 'approval', `Keep going: the cap is now $${m.capUsd.toFixed(2)}.`);
+        } else {
+          const ctrl = this.controllers.get(m.id);
+          if (ctrl) {
+            ctrl.capStop = true;
+            ctrl.abort();
+          }
+          this.approvals.get(m.id)?.({ action: 'cancel' });
+        }
+        this.changed();
+      });
+    }
+    const action = await new Promise((resolve, reject) => {
+      const onAbort = () => reject(new AbortError());
+      if (signal?.aborted) return onAbort();
+      signal?.addEventListener('abort', onAbort, { once: true });
+      wait.promise.then((a) => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve(a);
+      });
+    });
+    if (action !== 'raise') throw new AbortError();
   }
 
   respondBlueprint(id, action, feedback) {
@@ -2341,6 +2449,7 @@ export class Office extends EventEmitter {
         this.sendMessage(m.id, 'maya', 'ceo', 'report', `${m.line.name} is written. It needs a picture: upload yours or generate one.`);
         return;
       }
+      if (m.carriedFrom) this.digests.set(m.id, digestFolder(m.workspace));
       let raw;
       let assignments = [];
       const connectorIds = this.connectors.enabled().map((c) => c.id);
@@ -2427,8 +2536,9 @@ export class Office extends EventEmitter {
         return;
       }
       m.plan = { summary: raw.summary ?? '', assignments };
-      m.status = 'in_progress';
       this.addLog('maya', { kind: 'text', text: `Plan: ${m.plan.summary}` });
+      await this.priceJob(m, assignments, signal);
+      m.status = 'in_progress';
       this.changed();
 
       const reports = {};
@@ -2481,20 +2591,56 @@ export class Office extends EventEmitter {
     } catch (err) {
       if (!signal.aborted) ctrl.abort();
       this.approvals.delete(m.id);
-      m.status = ctrl.userCancelled ? 'cancelled' : 'failed';
-      m.error = ctrl.userCancelled ? 'Cancelled by CEO' : err.message;
+      m.status = ctrl.userCancelled || ctrl.capStop ? 'cancelled' : 'failed';
+      m.error = ctrl.capStop ? `Stopped at the price cap of $${(m.capUsd || 0).toFixed(2)}. Everything finished so far is kept.` : ctrl.userCancelled ? 'Cancelled by CEO' : err.message;
       for (const a of m.plan?.assignments ?? []) if (a.status === 'running' || a.status === 'pending') a.status = m.status;
     } finally {
       m.finishedAt = Date.now();
       this.controllers.delete(m.id);
+      this.capWaits.delete(m.id);
+      this.noteChanges(m);
       this.activity.add('job', `Job ${m.status === 'done' ? 'finished' : m.status}: ${clip(m.prompt, 140)}${m.error && m.status !== 'done' ? ` (${clip(m.error, 120)})` : ''}`, { missionId: m.id });
       if (m.status === 'done' || m.status === 'failed') this.notify(m.status === 'done' ? 'Job finished' : 'Job failed', clip(m.prompt, 120));
       if (m.status === 'done' && !m.scratch && !m.line) m.files = this.madeFiles(m);
       if (m.status === 'done') this.offerGoLive(m);
+      if (!m.scratch) this.storeReplay(m);
       this.learnMission(m);
       this.clearScratch(m);
       this.saveAnswerFile(m);
       this.changed();
+    }
+  }
+
+  /**
+   * Prices the planned job and fixes its cap. Above the CEO's limit, the squads wait for an OK first.
+   * Practice runs are free, so they get no quote.
+   */
+  async priceJob(m, assignments, signal) {
+    const cfg = m.config;
+    if (cfg.simulation) return;
+    const history = costHistory(this.state.tasks, (id) => agentById[id]?.team);
+    m.quote = quoteJob({ assignments, cfg, history, spentUsd: m.costUsd || 0, blueprint: BLUEPRINT_TYPES.includes(m.projectType) });
+    m.capUsd = m.quote.capUsd;
+    const q = m.quote;
+    this.sendMessage(m.id, 'maya', 'ceo', 'report', `Price: about $${q.estimateUsd.toFixed(2)} (most likely $${q.lowUsd.toFixed(2)}–$${q.highUsd.toFixed(2)}). It will not go past $${q.capUsd.toFixed(2)} without asking you.`);
+    const limit = this.state.settings.quoteAskAboveUsd ?? DEFAULT_SETTINGS.quoteAskAboveUsd;
+    if (!(limit > 0) || q.estimateUsd <= limit) return;
+    m.status = 'awaiting_quote';
+    this.notify('A job needs your OK on the price', `${clip(m.prompt, 80)}: about $${q.estimateUsd.toFixed(2)}`);
+    this.changed();
+    const reply = await new Promise((resolve) => this.approvals.set(m.id, resolve));
+    if (reply.action !== 'approve' || signal.aborted) throw new AbortError();
+    this.sendMessage(m.id, 'ceo', 'maya', 'approval', `Price OK: up to $${q.capUsd.toFixed(2)}.`);
+  }
+
+  /** After a follow-up: how many files it actually changed. A fix that changed nothing says so plainly. */
+  noteChanges(m) {
+    const before = this.digests.get(m.id);
+    this.digests.delete(m.id);
+    if (!before || m.status !== 'done') return;
+    m.changedFiles = countChanges(before, digestFolder(m.workspace));
+    if (m.isFix && m.changedFiles === 0) {
+      this.sendMessage(m.id, 'maya', 'ceo', 'report', 'Heads up: this fix finished without changing any files. If the problem is still there, tell me exactly what you see, or try it on the Quality preset.');
     }
   }
 
@@ -2508,6 +2654,52 @@ export class Office extends EventEmitter {
     if (!project.kind) return;
     const prev = m.carriedFrom ? this.state.missions.find((x) => x.id === m.carriedFrom)?.deploy : null;
     m.deploy = { project, sites: { ...prev?.sites }, code: prev?.code ?? null, name: prev?.name ?? null, busy: null, error: null };
+  }
+
+  /** The story of a job for Office Replay, from what the office saved. No model calls. */
+  replayOf(missionId) {
+    const m = this.state.missions.find((x) => x.id === missionId);
+    const saved = loadReplay(this.dataDir, missionId);
+    if (!m) {
+      if (saved) return saved;
+      throw Object.assign(new Error('No such job'), { status: 404 });
+    }
+    if (!['done', 'failed', 'cancelled'].includes(m.status)) throw new Error('The replay is ready once the job ends');
+    const people = Object.fromEntries(this.state.agents.map((a) => [a.id, { name: a.name, role: a.role, team: a.team, shirt: a.look?.shirt }]));
+    const fresh = buildReplay({ mission: m, tasks: this.state.tasks, messages: this.state.messages, people, teams: TEAMS, cta: this.state.settings.replayCtaUrl || undefined });
+    // Old messages get trimmed from the office; the copy saved when the job ended keeps them.
+    const talk = (r) => r.events.filter((e) => e.type === 'say').length;
+    return saved && talk(saved) > talk(fresh) ? { ...saved, liveUrl: fresh.liveUrl ?? saved.liveUrl, cta: fresh.cta } : fresh;
+  }
+
+  /** The replay page and badge that ride along when a site goes live, unless the CEO turned them off. */
+  replayExtras(m) {
+    if (m.shareReplay === false) return {};
+    try {
+      return { extras: [{ rel: REPLAY_FILE, text: this.replayHtml(m.id) }], transformIndex: addBadge };
+    } catch {
+      return {};
+    }
+  }
+
+  replayHtml(missionId) {
+    return renderReplayHtml(this.replayOf(missionId));
+  }
+
+  storeReplay(m) {
+    try {
+      saveReplay(this.dataDir, this.replayOf(m.id));
+    } catch {}
+  }
+
+  /** Whether going live adds the replay page and a "watch how it was built" badge to the site. On unless turned off. */
+  setReplayShare(missionId, on) {
+    const m = this.state.missions.find((x) => x.id === missionId);
+    if (!m) throw Object.assign(new Error('No such job'), { status: 404 });
+    m.shareReplay = on === true;
+    this.activity.add('job', on ? 'The live site will carry its Office Replay' : 'The live site will not carry its Office Replay', { missionId: m.id, who: 'you' });
+    this.changed();
+    return { ok: true, shareReplay: m.shareReplay };
   }
 
   deployJob(missionId) {
@@ -2614,7 +2806,7 @@ export class Office extends EventEmitter {
     const hostInfo = this.deploys.publicState().hosts.find((h) => h.id === host && h.kind === 'host');
     if (!hostInfo) throw new Error('Pick Vercel or Netlify');
     if (!hostInfo.connected) throw new Error(`Connect ${hostInfo.name} first`);
-    return this.runDeploy(m, `Putting it on ${hostInfo.name}`, (onStep) => this.deploys.goLive(host, { folder: m.workspace, project: m.deploy.project, name: m.deploy.name, previous: m.deploy.sites[host], onStep }), (res) => {
+    return this.runDeploy(m, `Putting it on ${hostInfo.name}`, (onStep) => this.deploys.goLive(host, { folder: m.workspace, project: m.deploy.project, name: m.deploy.name, previous: m.deploy.sites[host], onStep, ...this.replayExtras(m) }), (res) => {
       m.deploy.sites[host] = { siteId: res.siteId, url: res.url, manageUrl: res.manageUrl, files: res.files, at: Date.now() };
       this.activity.add('job', `Put it online on ${hostInfo.name}: ${res.url}`, { missionId: m.id, who: 'you' });
       this.notify('Your site is live', res.url);

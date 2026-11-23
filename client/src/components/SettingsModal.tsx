@@ -218,6 +218,12 @@ export function SettingsModal({ settings, accounts, presets, modelOptions, model
             Per job, $
             <input type="number" min={0} step={0.5} defaultValue={settings.jobBudgetUsd ?? 0} onBlur={(e) => save({ jobBudgetUsd: Number(e.target.value) })} />
           </label>
+          <h3>Price before work</h3>
+          <p className="hint">Once Maya has a plan, every job gets a price and a cap it can’t pass without asking you. Above this amount, the job also waits for your OK before anyone starts. 0 means never wait.</p>
+          <label className="check inline">
+            Ask me first when a job is quoted over $
+            <input type="number" min={0} step={0.5} defaultValue={settings.quoteAskAboveUsd ?? 1} onBlur={(e) => save({ quoteAskAboveUsd: Number(e.target.value) })} />
+          </label>
           <p className="hint mono">Workspace: {workspaceDir}</p>
         </section>}
 

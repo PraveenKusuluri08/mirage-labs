@@ -370,7 +370,7 @@ export class Deploys {
   }
 
   /** Builds when needed and puts the site on `host`. Returns where it lives. */
-  async goLive(host, { folder, project, name, previous, signal, onStep = () => {} }) {
+  async goLive(host, { folder, project, name, previous, signal, onStep = () => {}, extras = [], transformIndex = null }) {
     const token = this.token(host);
     if (!token) throw new Error(`Connect ${HOSTS.find((h) => h.id === host)?.name ?? host} first`);
     const root = path.join(folder, project.dir ?? '');
@@ -378,6 +378,12 @@ export class Deploys {
     onStep('Getting the files ready');
     const files = collectFiles(siteDir, project.kind === 'app' ? 'all' : 'site');
     if (!files.some((f) => f.rel === 'index.html')) throw new Error('There is no index.html to open the site with.');
+    // Pages the office adds (the Office Replay), and a change to the front page (its badge).
+    for (const x of extras) if (!files.some((f) => f.rel === x.rel)) files.push(virtualFile(x.rel, x.text));
+    if (transformIndex) {
+      const i = files.findIndex((f) => f.rel === 'index.html');
+      files[i] = virtualFile('index.html', transformIndex(contentOf(files[i]).toString('utf8')));
+    }
     if (project.spa) {
       if (host === 'netlify' && !files.some((f) => f.rel === '_redirects')) files.push(virtualFile('_redirects', '/*  /index.html  200\n'));
       if (host === 'vercel' && !files.some((f) => f.rel === 'vercel.json')) files.push(virtualFile('vercel.json', JSON.stringify({ rewrites: [{ source: '/(.*)', destination: '/index.html' }] })));
