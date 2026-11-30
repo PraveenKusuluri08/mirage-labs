@@ -103,11 +103,11 @@ header { grid-area: header; display: flex; align-items: center; gap: 18px; paddi
 .brand-name { font-weight: 700; letter-spacing: .2px; font-size: 14.5px; }
 .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); flex-shrink: 0; }
 .conn-dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-.kpis { display: flex; align-items: stretch; flex: 1; min-width: 0; justify-content: center; gap: 2px; }
+.kpis { display: flex; align-items: stretch; flex: 1; min-width: 0; justify-content: center; gap: 2px; container: kpis / inline-size; overflow: hidden; }
 .kpi { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 4px 16px; border: none; background: none; border-radius: 9px; text-align: left; min-width: 0; border-left: 1px solid var(--line); }
 .kpi:first-child { border-left: none; }
 button.kpi:hover { background: var(--panel-2); }
-.kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: .9px; color: var(--dim); white-space: nowrap; }
+.kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: .9px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi-value { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .kpi-value small { color: var(--muted); font-weight: 400; font-size: 12px; }
 .status-text.in_progress, .status-text.planning, .status-text.finalizing { color: var(--accent-2); }
@@ -419,7 +419,6 @@ a.small-btn { text-decoration: none; display: inline-flex; align-items: center; 
   .kpi { padding: 4px 10px; }
 }
 @media (max-width: 1050px) {
-  .kpi:nth-child(3) { display: none; }
   .dc-grid { grid-template-columns: 1fr; }
 }
 
@@ -1254,9 +1253,16 @@ button.small { padding: 6px 12px; font-size: 12.5px; }
   .mission-scroll { max-width: 200px !important; }
 }
 
-/* header stats: drop the less important ones instead of overlapping on narrower windows */
-@media (max-width: 1280px) { .kpis .kpi:nth-child(n+3) { display: none; } }
-@media (max-width: 1080px) { .kpis { display: none; } }
+/* header buttons: icon and number only until there is room for their names */
+@media (max-width: 1900px) { .header-actions .tag-text { display: none; } }
+
+/* header stats: drop the less important ones as the room left for them shrinks, never overlap */
+.kpis .kpi { flex: 0 0 auto; padding: 4px 12px; }
+.kpis .kpi:nth-child(2) { flex: 0 1 auto; min-width: 84px; } /* the job status can shorten to "Waiting on…" */
+@container kpis (max-width: 560px) { .kpi:nth-child(3) { display: none; } }
+@container kpis (max-width: 400px) { .kpi:nth-child(4) { display: none; } }
+@container kpis (max-width: 200px) { .kpi:nth-child(2) { display: none; } }
+@container kpis (max-width: 100px) { .kpi { display: none; } }
 
 /* mission result card */
 .result-card { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }

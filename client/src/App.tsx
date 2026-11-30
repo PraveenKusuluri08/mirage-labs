@@ -380,16 +380,16 @@ export default function App() {
             </button>
           )}
           {state.remote.enabled && isMac && <button className="tag info" onClick={() => openSettings('remote')} title="Remote access is on">📱 {state.remote.devices?.length ?? 0}</button>}
-          {isMac && <button className="tag studio-tag" onClick={() => setShowStudio(true)} title="Make the office yours: about you, playbooks, people, teams">✦ Studio</button>}
-          {isMac && <button className="tag" onClick={() => setShowActivity(true)} title="Everything the office did and every approval">🛡 Activity</button>}
+          {isMac && <button className="tag studio-tag" onClick={() => setShowStudio(true)} title="Make the office yours: about you, playbooks, people, teams" aria-label="Studio">✦<span className="tag-text"> Studio</span></button>}
+          {isMac && <button className="tag" onClick={() => setShowActivity(true)} title="Everything the office did and every approval" aria-label="Activity">🛡<span className="tag-text"> Activity</span></button>}
           {isMac && (
             <button className={`tag usage-tag ${state.limits?.fiveHour?.used != null && state.limits.fiveHour.used >= 0.9 ? 'hot' : ''}`} onClick={() => setShowUsage(true)} title="Money spent, your Claude plan limits, tokens and context window">
-              {money(state.spentTodayUsd ?? 0)} today{state.limits?.fiveHour?.used != null ? ` · 5h ${Math.round(state.limits.fiveHour.used * 100)}%` : ''}
+              {money(state.spentTodayUsd ?? 0)}<span className="tag-text"> today</span>{state.limits?.fiveHour?.used != null ? ` · 5h ${Math.round(state.limits.fiveHour.used * 100)}%` : ''}
             </button>
           )}
-          <button className="tag" onClick={() => setShowSkills(true)} title="Expert know-how your agents load when a job needs it">✦ {state.skills?.skills.filter((s) => s.enabled).length ?? 0} skills</button>
-          <button className="tag" onClick={() => setShowConnectors(true)} title="Apps your agents can use">🔌 {state.connectors?.connected.filter((c) => c.enabled).length ?? 0} connectors</button>
-          <button className="tag" onClick={() => setShowOfficeChat(true)}>Office chat</button>
+          <button className="tag" onClick={() => setShowSkills(true)} title="Expert know-how your agents load when a job needs it">✦ {state.skills?.skills.filter((s) => s.enabled).length ?? 0}<span className="tag-text"> skills</span></button>
+          <button className="tag" onClick={() => setShowConnectors(true)} title="Apps your agents can use">🔌 {state.connectors?.connected.filter((c) => c.enabled).length ?? 0}<span className="tag-text"> connectors</span></button>
+          <button className="tag" onClick={() => setShowOfficeChat(true)} title="Office chat" aria-label="Office chat">💬<span className="tag-text"> Office chat</span></button>
           <div className="seg">
             <button className={view === 'base' ? 'on' : ''} onClick={() => setView('base')}>Base</button>
             <button className={view === '3d' ? 'on' : ''} onClick={() => setView('3d')}>3D</button>
