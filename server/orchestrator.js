@@ -26,6 +26,7 @@ import * as keychain from './secrets.js';
 import { runHarness, resolveModel } from './harness/index.js';
 import { Deploys, buildProject, inspectProject, siteName } from './deploy.js';
 import { Previews, checkSite, fingerprint, stageSite } from './sitecheck.js';
+import { checkSecurity } from './securitycheck.js';
 import { capRaise, costHistory, countChanges, digestFolder, isFixRequest, loopCheck, quoteJob } from './quote.js';
 import { BRIEF_SCHEMA, INTAKE_SYSTEM, heuristicBrief, intakePrompt, looksLikeSite, normalizeBrief, siteBriefText } from './intake.js';
 import { Social, checkPost, preparePictures, publishInstagram } from './social.js';
@@ -2762,7 +2763,8 @@ export class Office extends EventEmitter {
 
   /**
    * Builds the site if it needs building, puts it on your wifi for a phone, and runs the automatic checks:
-   * forms, a slow connection, page weight, links and pictures, phone fit and tap sizes.
+   * forms, a slow connection, page weight, links and pictures, phone fit and tap sizes, and secret keys or
+   * plain-http links in the published files.
    */
   testSite(missionId) {
     const m = this.deployJob(missionId);
@@ -2774,6 +2776,9 @@ export class Office extends EventEmitter {
       const staged = stageSite(siteDir, m.id);
       const preview = await this.previews.start(m.id, staged, { spa: m.deploy.project.spa });
       const report = await checkSite({ url: preview.localUrl, onStep });
+      onStep('Looking for keys and insecure links');
+      report.checks.push(...checkSecurity(siteDir, m.deploy.project.kind === 'app' ? 'all' : 'site'));
+      for (const k of ['pass', 'warn', 'fail']) report.summary[k] = report.checks.filter((c) => c.status === k).length;
       return { preview, report, print };
     }, ({ preview, report, print }) => {
       m.deploy.preview = { url: preview.url, qr: preview.qr, expiresAt: preview.expiresAt, fingerprint: print };

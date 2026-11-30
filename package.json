@@ -14,7 +14,7 @@
     "build": "vite build --config client/vite.config.ts",
     "start": "node server/index.js",
     "typecheck": "tsc -p client/tsconfig.json --noEmit",
-    "test": "node --test test/logic.test.js test/repos.test.js test/oauth.test.js test/harness.test.js test/skills.test.js test/deploy.test.js test/social.test.js test/careers.test.js test/usage.test.js test/sitecheck.test.js test/intake.test.js test/webimage.test.js test/quote.test.js test/replay.test.js test/sessions.test.js"
+    "test": "node --test test/logic.test.js test/repos.test.js test/oauth.test.js test/harness.test.js test/skills.test.js test/deploy.test.js test/social.test.js test/careers.test.js test/usage.test.js test/sitecheck.test.js test/intake.test.js test/webimage.test.js test/quote.test.js test/replay.test.js test/sessions.test.js test/securitycheck.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",

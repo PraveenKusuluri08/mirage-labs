@@ -182,7 +182,7 @@ function PreLaunch({ mission, working, act }: { mission: Mission; working: boole
         <span className="muted small">{d.phone ? 'Tested and tried on a phone' : 'Two things an AI reviewer can’t do for you'}</span>
         <button className="small-btn push" disabled={working} onClick={() => act(() => api.post(`/api/missions/${mission.id}/test-site`, {}))}>{r ? 'Test again' : 'Test the site'}</button>
       </div>
-      {!r && !d.busy && <p className="gl-test-note">Checks the forms, how it loads on a slow connection, links, pictures and tap sizes in a real Chrome, then gives you a link for your phone.</p>}
+      {!r && !d.busy && <p className="gl-test-note">Checks the forms, how it loads on a slow connection, links, pictures and tap sizes in a real Chrome, looks for secret keys and plain-http links in the files, then gives you a link for your phone.</p>}
 
       {r && (
         <>
