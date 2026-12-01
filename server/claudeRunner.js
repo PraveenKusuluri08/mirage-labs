@@ -43,6 +43,9 @@ function toolResultText(content) {
 const LIMIT_RE = /(session|usage|weekly|rate) limit|hit your .*limit|limit reached|resets \d/i;
 const AUTH_RE = /authenticat|log ?in|oauth|credential/i;
 
+/** How long a call may go without any output before it is treated as hung. */
+export const IDLE_MS = Number(process.env.MIRAGE_IDLE_MS) || 12 * 60 * 1000;
+
 export function classifyError(message) {
   const err = new Error(message);
   if (LIMIT_RE.test(message)) err.code = 'USAGE_LIMIT';
@@ -75,6 +78,7 @@ export function runClaude({
   chrome,
   onEvent = () => {},
   signal,
+  idleMs = IDLE_MS,
 }) {
   const args = [
     '-p',
@@ -114,6 +118,19 @@ export function runClaude({
 
     const onAbort = () => child.kill('SIGTERM');
     signal?.addEventListener('abort', onAbort, { once: true });
+
+    // A call that goes silent (a dropped connection the CLI never notices) would hold the job forever.
+    // Any line of output counts as alive; long tool runs still stream, and Bash itself stops at 10 minutes.
+    let heardAt = Date.now();
+    let stalled = false;
+    const watchdog = idleMs > 0 ? setInterval(() => {
+      if (Date.now() - heardAt < idleMs) return;
+      stalled = true;
+      child.kill('SIGTERM');
+      setTimeout(() => child.kill('SIGKILL'), 5000).unref();
+    }, Math.min(15000, idleMs)) : null;
+    watchdog?.unref();
+    child.stdout.on('data', () => { heardAt = Date.now(); });
 
     child.stdin.on('error', () => {});
     child.stdin.end(prompt);
@@ -170,13 +187,20 @@ export function runClaude({
     });
 
     child.on('error', (err) => {
+      clearInterval(watchdog);
       signal?.removeEventListener('abort', onAbort);
       reject(new Error(`Could not start "${CLAUDE_BIN}": ${err.message}`));
     });
 
     child.on('close', (code) => {
+      clearInterval(watchdog);
       signal?.removeEventListener('abort', onAbort);
       if (signal?.aborted) return reject(new AbortError());
+      if (stalled) {
+        const err = new Error(`Claude went quiet for ${Math.round(idleMs / 60000)} minutes, so the call was stopped`);
+        err.code = 'STALLED';
+        return reject(err);
+      }
       if (!result) return reject(classifyError(stderr.trim() || `claude exited with code ${code}`));
       if (result.is_error) {
         return reject(classifyError(result.result || result.terminal_reason || 'Claude returned an error'));
